@@ -96,7 +96,7 @@ trailing maximum loss, the case where nobody passes, the Wilson interval and inp
 
 ## Installation
 
-Developed and tested with Python 3.13.
+Requires Python 3.12 or newer. Developed and tested with Python 3.13.
 
 ```bash
 git clone https://github.com/ethn3srf/would-you-pass.git
