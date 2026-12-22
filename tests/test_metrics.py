@@ -14,6 +14,7 @@ from src.metrics import (
     daily_limit_is_reachable,
     describe_risk_sweep,
     expectancy_per_trade,
+    risk_levels_differ,
     risk_sweep,
     summarize,
     wilson_interval,
@@ -299,3 +300,9 @@ def test_comment_on_real_sweeps_with_win_rate_zero_and_one():
         params = ChallengeParams(win_rate=win_rate, n_simulations=200)
         text = describe_risk_sweep(risk_sweep(params), params.risk_pct)
         assert "highest simulated" not in text
+
+
+def test_risk_levels_differ_only_when_some_level_stands_out():
+    assert risk_levels_differ(fake_sweep([0.5, 0.8, 0.3]))
+    assert not risk_levels_differ(fake_sweep([0.0, 0.0, 0.0]))
+    assert not risk_levels_differ(fake_sweep([1.0, 1.0, 1.0]))

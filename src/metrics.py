@@ -170,6 +170,11 @@ def risk_sweep(
     return pd.DataFrame(rows)
 
 
+def risk_levels_differ(sweep: pd.DataFrame) -> bool:
+    """False when every tested risk level gives the same pass probability."""
+    return not np.allclose(sweep["p"], sweep["p"].iloc[0], atol=1e-12)
+
+
 def describe_risk_sweep(sweep: pd.DataFrame, current_risk_pct: float) -> str:
     """Plain-language comment written ONLY from the numbers in `sweep`.
 
@@ -180,7 +185,7 @@ def describe_risk_sweep(sweep: pd.DataFrame, current_risk_pct: float) -> str:
     current = sweep.loc[(sweep["risk_pct"] - current_risk_pct).abs().idxmin()]
     lowest, highest = sweep.iloc[0], sweep.iloc[-1]
 
-    if len(sweep) > 1 and np.allclose(sweep["p"], sweep["p"].iloc[0], atol=1e-12):
+    if len(sweep) > 1 and not risk_levels_differ(sweep):
         # No level stands out: say so instead of naming an arbitrary "best" one.
         if sweep["p"].iloc[0] == 0:
             return f"None of the {len(sweep)} risk levels tested produced a single pass."

@@ -9,6 +9,7 @@ import streamlit as st
 from src.metrics import (
     daily_limit_is_reachable,
     describe_risk_sweep,
+    risk_levels_differ,
     risk_sweep,
     summarize,
     worst_case_daily_loss,
@@ -316,7 +317,6 @@ fig_risk.add_trace(
     )
 )
 current = sweep.loc[(sweep["risk_pct"] - params.risk_pct).abs().idxmin()]
-best = sweep.loc[sweep["p"].idxmax()]
 fig_risk.add_trace(
     go.Scatter(
         x=[current["risk_pct"] * 100], y=[current["p"] * 100], mode="markers+text",
@@ -325,13 +325,15 @@ fig_risk.add_trace(
         hoverinfo="skip",
     )
 )
-fig_risk.add_trace(
-    go.Scatter(
-        x=[best["risk_pct"] * 100], y=[best["p"] * 100], mode="markers+text",
-        name="Highest tested", text=["Highest tested"], textposition="top center",
-        marker=dict(size=14, symbol="star", color=COLORS["PASSED"]), hoverinfo="skip",
+if risk_levels_differ(sweep):  # no star when no level stands out
+    best = sweep.loc[sweep["p"].idxmax()]
+    fig_risk.add_trace(
+        go.Scatter(
+            x=[best["risk_pct"] * 100], y=[best["p"] * 100], mode="markers+text",
+            name="Highest tested", text=["Highest tested"], textposition="top center",
+            marker=dict(size=14, symbol="star", color=COLORS["PASSED"]), hoverinfo="skip",
+        )
     )
-)
 fig_risk.update_layout(
     template="plotly_white", height=400, margin=dict(l=10, r=10, t=30, b=10),
     xaxis_title="Risk per trade (% of initial account)", yaxis_title="Pass probability (%)",

@@ -89,7 +89,7 @@ With R = 1, a static maximum loss, no daily limit and no time limit, the model b
 The allowed error is 4 standard errors of a Monte-Carlo proportion, `4 x sqrt(p(1 - p) / n)`. It comes
 from the sample size and is not tuned to make the tests pass.
 
-The suite has 82 tests. They also cover 0% and 100% win rates, reproducibility, the daily limit, the
+The suite has 83 tests. They also cover 0% and 100% win rates, reproducibility, the daily limit, the
 trailing maximum loss, the case where nobody passes, the Wilson interval and input validation.
 
 ## Installation
