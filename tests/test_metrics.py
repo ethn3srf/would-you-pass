@@ -11,11 +11,13 @@ from src.metrics import (
     DEFAULT_RISK_GRID,
     Z_95,
     breakeven_win_rate,
+    daily_limit_is_reachable,
     describe_risk_sweep,
     expectancy_per_trade,
     risk_sweep,
     summarize,
     wilson_interval,
+    worst_case_daily_loss,
 )
 from src.simulator import ChallengeParams, Outcome, SimulationResult, simulate
 
@@ -249,3 +251,51 @@ def test_comment_on_a_real_sweep_quotes_its_best_value():
     text = describe_risk_sweep(sweep, params.risk_pct)
     assert f"{best['p']:.1%}" in text and f"{best['risk_pct']:.2%}" in text
     assert not math.isnan(best["p"])
+
+
+# --------------------------- daily limit reachability ----------------------- #
+
+
+def test_daily_limit_unreachable_with_default_inputs():
+    params = ChallengeParams()  # 3 trades x 1 % = 3 % per day at most, limit 5 %
+    assert worst_case_daily_loss(params) == pytest.approx(3_000.0)
+    assert not daily_limit_is_reachable(params)
+
+
+def test_daily_limit_reachable_when_enough_trades_or_risk():
+    assert daily_limit_is_reachable(ChallengeParams(trades_per_day=10))
+    assert daily_limit_is_reachable(ChallengeParams(risk_pct=0.02))
+
+
+def test_daily_limit_exactly_reachable_at_the_threshold():
+    # 5 trades x 1 % = 5 % = the limit: touching it counts as a breach.
+    assert daily_limit_is_reachable(ChallengeParams(trades_per_day=5))
+
+
+def test_daily_limit_reachability_agrees_with_the_simulation():
+    for kwargs in ({}, {"trades_per_day": 4}, {"trades_per_day": 5}, {"risk_pct": 0.02}):
+        params = ChallengeParams(win_rate=0.0, n_simulations=50, **kwargs)
+        hit = (simulate(params).outcomes == Outcome.FAILED_DAILY_LOSS).any()
+        assert hit == daily_limit_is_reachable(params)
+
+
+def test_daily_limit_disabled_is_never_reachable():
+    assert not daily_limit_is_reachable(ChallengeParams(daily_loss_pct=None, trades_per_day=50))
+
+
+def test_comment_when_no_risk_level_passes():
+    sweep = fake_sweep([0.0, 0.0, 0.0], half_width=0.0)
+    assert describe_risk_sweep(sweep, 0.01) == "None of the 3 risk levels tested produced a single pass."
+
+
+def test_comment_when_every_level_gives_the_same_result():
+    text = describe_risk_sweep(fake_sweep([1.0, 1.0, 1.0], half_width=0.0), 0.01)
+    assert "same simulated pass probability (100.0%)" in text
+    assert "highest simulated" not in text
+
+
+def test_comment_on_real_sweeps_with_win_rate_zero_and_one():
+    for win_rate in (0.0, 1.0):
+        params = ChallengeParams(win_rate=win_rate, n_simulations=200)
+        text = describe_risk_sweep(risk_sweep(params), params.risk_pct)
+        assert "highest simulated" not in text

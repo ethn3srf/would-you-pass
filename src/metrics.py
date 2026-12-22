@@ -180,6 +180,15 @@ def describe_risk_sweep(sweep: pd.DataFrame, current_risk_pct: float) -> str:
     current = sweep.loc[(sweep["risk_pct"] - current_risk_pct).abs().idxmin()]
     lowest, highest = sweep.iloc[0], sweep.iloc[-1]
 
+    if len(sweep) > 1 and np.allclose(sweep["p"], sweep["p"].iloc[0], atol=1e-12):
+        # No level stands out: say so instead of naming an arbitrary "best" one.
+        if sweep["p"].iloc[0] == 0:
+            return f"None of the {len(sweep)} risk levels tested produced a single pass."
+        return (
+            f"All {len(sweep)} risk levels tested give the same simulated pass probability "
+            f"({sweep['p'].iloc[0]:.1%}), so the risk per trade makes no difference here."
+        )
+
     sentences = [
         f"Among the {len(sweep)} risk levels tested, the highest simulated pass probability "
         f"is {best['p']:.1%}, at {best['risk_pct']:.2%} risk per trade."
@@ -216,3 +225,20 @@ def describe_risk_sweep(sweep: pd.DataFrame, current_risk_pct: float) -> str:
             f"at the highest ({highest['risk_pct']:.2%}), {loss_fails:.1%} fail on a loss limit."
         )
     return " ".join(sentences)
+
+
+# --------------------------------------------------------------------------- #
+# Daily loss limit: can it ever be hit?
+# --------------------------------------------------------------------------- #
+
+
+def worst_case_daily_loss(params: ChallengeParams) -> float:
+    """Largest possible loss over one day: every trade of the day is a loser."""
+    return params.trades_per_day * params.risk_cents / 100
+
+
+def daily_limit_is_reachable(params: ChallengeParams) -> bool:
+    """False when the daily loss limit is disabled or can never be hit with these inputs."""
+    if params.daily_loss_cents is None:
+        return False
+    return params.trades_per_day * params.risk_cents >= params.daily_loss_cents
