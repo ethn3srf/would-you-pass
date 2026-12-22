@@ -5,6 +5,8 @@
 An educational web app that answers with a Monte-Carlo simulation of thousands of trading paths.
 Built for the Global FinTech Innovation Challenge 2026.
 
+**[Try the live app](https://would-you-pass.streamlit.app/)**
+
 > Educational tool only. Not financial advice.
 
 ![Main screen: pass probability, key indicators and sample paths](docs/overview.png)
